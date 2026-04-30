@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>To-Do-Liste</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:sans-serif;background:#f5f5f5;display:flex;justify-content:center;padding:2rem 1rem;min-height:100vh}
+  .wrap{width:100%;max-width:560px}
+  h1{font-size:22px;font-weight:500;margin-bottom:6px}
+  .counter{font-size:13px;color:#888;margin-bottom:1.5rem}
+  .input-row{display:flex;gap:8px;margin-bottom:1rem}
+  .input-row input{flex:1;height:38px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:14px;outline:none}
+  .input-row input:focus{border-color:#aaa;box-shadow:0 0 0 2px #e0e0e0}
+  .input-row button{height:38px;padding:0 16px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px;cursor:pointer}
+  .input-row button:hover{background:#f0f0f0}
+  .filters{display:flex;gap:6px;margin-bottom:1rem}
+  .filters button{font-size:12px;padding:4px 12px;border:1px solid #ddd;border-radius:20px;background:#fff;color:#666;cursor:pointer}
+  .filters button:hover{background:#f0f0f0}
+  .filters button.active{border-color:#555;color:#111;font-weight:500}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e8e8e8;border-radius:8px;background:#fff}
+  .item.done{opacity:0.5}
+  .item input[type=checkbox]{width:16px;height:16px;cursor:pointer;flex-shrink:0;accent-color:#555}
+  .item-text{flex:1;font-size:14px;color:#111;line-height:1.4;word-break:break-word}
+  .item.done .item-text{text-decoration:line-through;color:#999}
+  .del{width:24px;height:24px;border:none;background:transparent;cursor:pointer;color:#bbb;font-size:16px;display:flex;align-items:center;justify-content:center;border-radius:4px;flex-shrink:0}
+  .del:hover{background:#fdecea;color:#c0392b}
+  .empty{text-align:center;padding:2rem;font-size:14px;color:#bbb}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;padding-top:1rem;border-top:1px solid #eee}
+  .footer span{font-size:12px;color:#aaa}
+  .footer button{font-size:12px;color:#aaa;background:transparent;border:none;cursor:pointer;padding:3px 8px;border-radius:4px}
+  .footer button:hover{background:#f0f0f0;color:#555}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>To-Do-Liste</h1>
+  <p class="counter" id="counter"></p>
+  <div class="input-row">
+    <input id="newTask" type="text" placeholder="Neue Aufgabe hinzufügen…"/>
+    <button onclick="addTask()">+ Hinzufügen</button>
+  </div>
+  <div class="filters">
+    <button class="active" onclick="setFilter('all',this)">Alle</button>
+    <button onclick="setFilter('open',this)">Offen</button>
+    <button onclick="setFilter('done',this)">Erledigt</button>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="footer">
+    <span id="footerInfo"></span>
+    <button onclick="clearDone()">Erledigte löschen</button>
+  </div>
+</div>
+
+<script>
+let tasks = [
+  { id: 1, text: 'Einkaufsliste schreiben', done: false },
+  { id: 2, text: 'E-Mails checken', done: true },
+  { id: 3, text: 'Meeting vorbereiten', done: false }
+];
+let filter = 'all';
+let nextId = 4;
+
+function save() {
+  try {
+    localStorage.setItem('todo-data', JSON.stringify(tasks));
+  } catch(e) {}
+}
+function load() {
+  try {
+    const d = localStorage.getItem('todo-data');
+    if (d) tasks = JSON.parse(d);
+    nextId = Math.max(...tasks.map(t => t.id), 0) + 1;
+  } catch(e) {}
+}
+
+function addTask() {
+  const inp = document.getElementById('newTask');
+  const t = inp.value.trim();
+  if (!t) return;
+  tasks.unshift({ id: nextId++, text: t, done: false });
+  inp.value = '';
+  save(); render();
+}
+
+function toggle(id) {
+  const t = tasks.find(x => x.id === id);
+  if (t) t.done = !t.done;
+  save(); render();
+}
+
+function remove(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  save(); render();
+}
+
+function clearDone() {
+  tasks = tasks.filter(x => !x.done);
+  save(); render();
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function render() {
+  const open = tasks.filter(x => !x.done).length;
+  document.getElementById('counter').textContent = open + ' offen';
+  document.getElementById('footerInfo').textContent = tasks.length + ' Aufgaben gesamt';
+
+  const visible = tasks.filter(t =>
+    filter === 'all' ? true : filter === 'done' ? t.done : !t.done
+  );
+
+  const list = document.getElementById('list');
+  if (visible.length === 0) {
+    list.innerHTML = '<div class="empty">Keine Aufgaben' +
+      (filter === 'done' ? ' erledigt' : filter === 'open' ? ' offen' : '') + '.</div>';
+    return;
+  }
+
+  list.innerHTML = visible.map(t => `
+    <div class="item ${t.done ? 'done' : ''}">
+      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggle(${t.id})"/>
+      <span class="item-text">${esc(t.text)}</span>
+      <button class="del" onclick="remove(${t.id})" title="Löschen">&#x2715;</button>
+    </div>
+  `).join('');
+}
+
+document.getElementById('newTask').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+load();
+render();
+</script>
+</body>
+</html>
