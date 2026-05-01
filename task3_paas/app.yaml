@@ -1,0 +1,10 @@
+runtime: python311 # Aktualisiert von 3.9 auf 3.11
+
+handlers:
+- url: /
+  static_files: todo.html
+  upload: todo.html
+
+- url: /(.*)
+  static_files: \1
+  upload: (.*)
