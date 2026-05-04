@@ -1,0 +1,7 @@
+{
+  "name": "todo-faas",
+  "version": "1.0.0",
+  "description": "Discrete Cloud Functions for To-Do Management (FaaS Demo)",
+  "main": "index.js",
+  "dependencies": {}
+}
